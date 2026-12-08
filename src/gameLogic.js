@@ -5,7 +5,8 @@ export const STORAGE_KEY = "strooprush_best";
 // Calculate average response time
 export const average = (values) =>
   values.length
-    ? values.reduce((sum, value) => sum + value, 0) / values.length
+    ? values.reduce((sum, value) => sum + value, 0) /
+      values.length
     : 0;
 
 // Calculate final game results
@@ -16,18 +17,28 @@ export function calculateResults(data) {
     correct: data.correct,
     incorrect: data.incorrect,
     total,
-    accuracy: total ? (data.correct / total) * 100 : 0,
+    accuracy: total
+      ? (data.correct / total) * 100
+      : 0,
     average: average(data.times),
-    fastest: data.times.length ? Math.min(...data.times) : 0,
-    slowest: data.times.length ? Math.max(...data.times) : 0,
+    fastest: data.times.length
+      ? Math.min(...data.times)
+      : 0,
+    slowest: data.times.length
+      ? Math.max(...data.times)
+      : 0,
   };
 }
 
 // Calculate remaining countdown time
-export function getRemainingTime(startedAt, now) {
+export function getRemainingTime(
+  startedAt,
+  now,
+  duration = ROUND_DURATION
+) {
   const elapsed = (now - startedAt) / 1000;
 
-  return Math.max(0, ROUND_DURATION - elapsed);
+  return Math.max(0, duration - elapsed);
 }
 
 // Read saved personal best
@@ -40,12 +51,17 @@ export function readBest(storage = globalThis.localStorage) {
 }
 
 // Save improved personal best
-export function updateBest(summary, previous, storage = globalThis.localStorage) {
+export function updateBest(
+  summary,
+  previous,
+  storage = globalThis.localStorage
+) {
   const improved =
     !previous ||
     summary.correct > previous.correct ||
     (summary.correct === previous.correct &&
-      (previous.average === 0 || summary.average < previous.average));
+      (previous.average === 0 ||
+        summary.average < previous.average));
 
   if (!improved) return previous;
 

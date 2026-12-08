@@ -9,6 +9,8 @@ import {
   updateBest,
 } from "./gameLogic";
 
+import Timer from "./components/Timer";
+
 const COLORS = [
   { name: "RED", hex: "#EF6461", key: "R" },
   { name: "BLUE", hex: "#5598E8", key: "B" },
@@ -25,7 +27,9 @@ function generateQuestion() {
 
   const ink = matching
     ? word
-    : randomItem(COLORS.filter((color) => color.name !== word.name));
+    : randomItem(
+        COLORS.filter((color) => color.name !== word.name)
+      );
 
   return { word, ink };
 }
@@ -35,7 +39,6 @@ const formatTime = (ms) => `${(ms / 1000).toFixed(2)}s`;
 export default function App() {
   const [status, setStatus] = useState("ready");
   const [question, setQuestion] = useState(generateQuestion);
-  const [remaining, setRemaining] = useState(ROUND_DURATION);
 
   const [stats, setStats] = useState({
     correct: 0,
@@ -92,30 +95,9 @@ export default function App() {
     setStats(initialStats);
     setResult(null);
     setFeedback(null);
-    setRemaining(ROUND_DURATION);
     setQuestion(generateQuestion());
     setStatus("running");
   };
-
-  // Countdown timer
-  useEffect(() => {
-    if (status !== "running") return;
-
-    const interval = window.setInterval(() => {
-      const left = getRemainingTime(
-        startedAt.current,
-        performance.now()
-      );
-
-      setRemaining(left);
-
-      if (left <= 0) {
-        finishGame();
-      }
-    }, 40);
-
-    return () => window.clearInterval(interval);
-  }, [status, finishGame]);
 
   // Handle color selection
   const handleAnswer = useCallback(
@@ -125,7 +107,11 @@ export default function App() {
       const now = performance.now();
 
       if (
-        getRemainingTime(startedAt.current, now) <= 0
+        getRemainingTime(
+          startedAt.current,
+          now,
+          ROUND_DURATION
+        ) <= 0
       ) {
         finishGame();
         return;
@@ -314,39 +300,11 @@ export default function App() {
 
         {status === "running" && (
           <section className="game-screen">
-            <div className="game-top">
-              <div>
-                <span className="section-label">
-                  YOUR CHALLENGE
-                </span>
-
-                <h2>
-                  Stay focused<span>.</span>
-                </h2>
-              </div>
-
-              <div
-                className={`timer-card ${
-                  remaining <= 10 ? "timer-warning" : ""
-                }`}
-              >
-                <span className="timer-caption">TIME LEFT</span>
-
-                <strong>
-                  {Math.ceil(remaining)}
-                  <small>s</small>
-                </strong>
-              </div>
-            </div>
-
-            <div className="timer-track">
-              <div
-                className="timer-fill"
-                style={{
-                  width: `${(remaining / ROUND_DURATION) * 100}%`,
-                }}
-              />
-            </div>
+            <Timer
+              duration={ROUND_DURATION}
+              startedAt={startedAt.current}
+              onComplete={finishGame}
+            />
 
             <div className="live-stats">
               <div>
@@ -385,7 +343,7 @@ export default function App() {
                   key={`${question.word.name}-${question.ink.name}-${totalAnswers}`}
                   className="stroop-word"
                   style={{ color: question.ink.hex }}
-                  aria-label={`The word ${question.word.name} displayed in ${question.ink.name.toLowerCase()} ink`}
+                  aria-label={`The word ${question.word.name}. Select the color of the text.`}
                 >
                   {question.word.name}
                 </span>
